@@ -2089,7 +2089,7 @@ window.BANGLADESH_DISTRICTS_DATA = BANGLADESH_DISTRICTS_DATA;
 
 
 const PRESET_AVATARS = [
-  "/static/images/candidate_rahim.jpg",
+  "/static/images/candidate_rahim.webp",
   "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80",
   "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80",
   "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=150&q=80",
@@ -2490,9 +2490,9 @@ function restoreSignupProgress() {
       // Clean out obsolete demo values if present from prior sessions
       if (parsed.email === 'rahim.ahmed@example.bd') parsed.email = '';
       if (parsed.name === 'Rahim Ahmed') parsed.name = '';
-      if (parsed.pfp === '/static/images/candidate_rahim.jpg' || !parsed.pfp) parsed.pfp = DEFAULT_AVATAR_PREVIEW;
-      if (parsed.rep_pfp === '/static/images/candidate_rahim.jpg' || !parsed.rep_pfp) parsed.rep_pfp = DEFAULT_AVATAR_PREVIEW;
-      if (parsed.join_pfp === '/static/images/candidate_rahim.jpg' || !parsed.join_pfp) parsed.join_pfp = DEFAULT_AVATAR_PREVIEW;
+      if (parsed.pfp === '/static/images/candidate_rahim.jpg' || parsed.pfp === '/static/images/candidate_rahim.webp' || !parsed.pfp) parsed.pfp = DEFAULT_AVATAR_PREVIEW;
+      if (parsed.rep_pfp === '/static/images/candidate_rahim.jpg' || parsed.rep_pfp === '/static/images/candidate_rahim.webp' || !parsed.rep_pfp) parsed.rep_pfp = DEFAULT_AVATAR_PREVIEW;
+      if (parsed.join_pfp === '/static/images/candidate_rahim.jpg' || parsed.join_pfp === '/static/images/candidate_rahim.webp' || !parsed.join_pfp) parsed.join_pfp = DEFAULT_AVATAR_PREVIEW;
       if (!parsed.logo_url) parsed.logo_url = DEFAULT_HOTEL_LOGO;
       if (parsed.cv_name === 'Rahim_Ahmed_Hospitality_CV.pdf') parsed.cv_name = '';
       if (parsed.brand_name === 'Radisson Blu Dhaka Water Garden') parsed.brand_name = '';
@@ -2876,7 +2876,7 @@ function switchRole(role) {
         phone: '+880 1711 234567',
         role: 'jobseeker',
         title: 'Front Office Supervisor',
-        avatar: '/static/images/candidate_rahim.jpg'
+        avatar: '/static/images/candidate_rahim.webp'
       };
       state.activeHotelId = null;
     } else {
@@ -2911,7 +2911,7 @@ function switchRole(role) {
         role: 'recruiter',
         business_id: 'biz_radisson',
         title: 'HR Manager & Business Admin (Radisson Blu Dhaka)',
-        avatar: '/static/images/candidate_rahim.jpg',
+        avatar: '/static/images/candidate_rahim.webp',
         is_business_admin: true
       };
       state.activeHotelId = 'biz_radisson';
@@ -2981,7 +2981,7 @@ async function resetDemoData() {
       phone: '+880 1711 234567',
       role: 'jobseeker',
       title: 'Front Office Supervisor',
-      avatar: '/static/images/candidate_rahim.jpg'
+      avatar: '/static/images/candidate_rahim.webp'
     };
     state.currentRole = 'jobseeker';
     state.activeHotelId = null;
@@ -4072,6 +4072,20 @@ async function loadInitialData() {
   try {
     state.demoDataHidden = false;
 
+    // Fast instant render from session cache if available
+    try {
+      const cachedBootStr = sessionStorage.getItem('nicejobs_bootstrap');
+      if (cachedBootStr) {
+        const cachedBoot = JSON.parse(cachedBootStr);
+        if (cachedBoot && Array.isArray(cachedBoot.jobs) && cachedBoot.jobs.length > 0) {
+          state.jobs = cachedBoot.jobs;
+          state.businesses = Array.isArray(cachedBoot.businesses) ? cachedBoot.businesses : [];
+          state.blogs = Array.isArray(cachedBoot.blogs) ? cachedBoot.blogs : [];
+          state.sponsors = Array.isArray(cachedBoot.sponsors) ? cachedBoot.sponsors : [];
+        }
+      }
+    } catch(e) {}
+
     // Fast unified bootstrap: 1 single network request instead of 4 parallel serverless calls
     try {
       const bootRes = await fetch('/api/bootstrap');
@@ -4081,6 +4095,9 @@ async function loadInitialData() {
         state.businesses = Array.isArray(boot.businesses) ? boot.businesses : [];
         state.blogs = Array.isArray(boot.blogs) ? boot.blogs : [];
         state.sponsors = Array.isArray(boot.sponsors) ? boot.sponsors : [];
+        try {
+          sessionStorage.setItem('nicejobs_bootstrap', JSON.stringify(boot));
+        } catch(e) {}
       } else {
         throw new Error('Bootstrap fallback needed');
       }
@@ -4731,7 +4748,7 @@ function renderJobCardHTML(job) {
     <article class="job-card job-card-interactive spotlight-card reveal-on-scroll ${isFeatured ? 'featured-card' : ''}" id="job-card-${job.id}">
       <div class="job-card-header" style="align-items: flex-start; justify-content: space-between; gap: 16px;">
         <div class="hotel-info-group" style="gap: 16px;">
-          <img src="${job.logo_url || '/static/images/hero_lobby.jpg'}" alt="${job.brand_name}" class="hotel-thumb" style="width: 58px; height: 58px; border-radius: var(--radius-md); box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
+          <img src="${job.logo_url || '/static/images/hero_lobby.webp'}" alt="${job.brand_name}" class="hotel-thumb" loading="lazy" decoding="async" style="width: 58px; height: 58px; border-radius: var(--radius-md); box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
           <div class="hotel-details">
             <div class="hotel-name" style="margin-bottom: 2px;">
               <span>${job.brand_name}</span>
@@ -5258,7 +5275,7 @@ async function renderHotelsScreen(viewport, selectedHotelId = null) {
         <div class="hotel-bento-card spotlight-card reveal-on-scroll">
           <div>
             <div style="position: relative; height: ${bizIdx === 0 ? '220px' : '170px'}; border-radius: var(--radius-md); overflow: hidden; margin-bottom: 16px;">
-              <img src="${biz.cover_image || '/static/images/hero_lobby.jpg'}" alt="${biz.brand_name}" style="width: 100%; height: 100%; object-fit: cover;">
+              <img src="${biz.cover_image || '/static/images/hero_lobby.webp'}" alt="${biz.brand_name}" loading="lazy" decoding="async" style="width: 100%; height: 100%; object-fit: cover;">
               <span class="badge-featured" style="position: absolute; top: 12px; right: 12px; background: rgba(10, 17, 40, 0.88); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.12);">
                 ${biz.star_rating}-Star ${biz.property_type}
               </span>
@@ -5315,12 +5332,12 @@ async function renderHotelDetailScreen(viewport, hotelId) {
 
     <!-- Hotel Cover Banner -->
     <div style="position: relative; height: 260px; border-radius: var(--radius-xl); overflow: hidden; margin-bottom: 24px; border: 1px solid var(--border-subtle);">
-      <img src="${hotel.cover_image || '/static/images/hero_lobby.jpg'}" alt="${hotel.brand_name}" style="width: 100%; height: 100%; object-fit: cover;">
+      <img src="${hotel.cover_image || '/static/images/hero_lobby.webp'}" alt="${hotel.brand_name}" loading="lazy" decoding="async" style="width: 100%; height: 100%; object-fit: cover;">
       <div style="position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, rgba(7, 13, 30, 0.95) 100%);"></div>
       
       <div style="position: absolute; bottom: 24px; left: 32px; right: 32px; display: flex; align-items: flex-end; justify-content: space-between;">
         <div style="display: flex; align-items: center; gap: 18px;">
-          <img src="${hotel.logo_url || '/static/images/hero_lobby.jpg'}" alt="${hotel.brand_name}" style="width: 80px; height: 80px; border-radius: var(--radius-lg); border: 3px solid var(--bg-surface); object-fit: cover;">
+          <img src="${hotel.logo_url || '/static/images/hero_lobby.webp'}" alt="${hotel.brand_name}" loading="lazy" decoding="async" style="width: 80px; height: 80px; border-radius: var(--radius-lg); border: 3px solid var(--bg-surface); object-fit: cover;">
           <div>
             <div style="display: flex; align-items: center; gap: 10px;">
               <h1 style="font-size: 1.85rem; font-weight: 800; color: white;">${hotel.brand_name}</h1>
@@ -5462,7 +5479,7 @@ async function renderApplicationsScreen(viewport) {
           <div class="job-card" style="border-left: 4px solid var(--blue-primary);">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
               <div style="display: flex; gap: 14px; align-items: center;">
-                <img src="${app.logo_url || '/static/images/hero_lobby.jpg'}" alt="${app.brand_name}" style="width: 50px; height: 50px; border-radius: var(--radius-md); object-fit: cover;">
+                <img src="${app.logo_url || '/static/images/hero_lobby.webp'}" alt="${app.brand_name}" loading="lazy" decoding="async" style="width: 50px; height: 50px; border-radius: var(--radius-md); object-fit: cover;">
                 <div>
                   <div style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">${app.brand_name}</div>
                   <h3 style="font-size: 1.25rem; font-weight: 800; color: var(--white);">${app.job_title}</h3>
@@ -6237,7 +6254,7 @@ async function renderRecruiterDashboard(viewport) {
               <div class="talent-card" id="dash-talent-card-${cand.id}">
                 <div>
                   <div class="talent-card-header">
-                    <img src="${cand.avatar_url || DEFAULT_AVATAR_PREVIEW}" alt="${escapeHtml(cand.name)}" class="talent-card-avatar" onerror="this.src='${DEFAULT_AVATAR_PREVIEW}'">
+                    <img src="${cand.avatar_url || DEFAULT_AVATAR_PREVIEW}" alt="${escapeHtml(cand.name)}" class="talent-card-avatar" loading="lazy" decoding="async" onerror="this.src='${DEFAULT_AVATAR_PREVIEW}'">
                     <div class="talent-card-info">
                       <div class="talent-card-name">${escapeHtml(cand.name)}</div>
                       <div class="talent-card-title">${escapeHtml(currentPos)}</div>
@@ -9344,7 +9361,7 @@ async function renderAdminScreen(viewport) {
 
                     <!-- Banner Image Preview -->
                     <div style="position: relative; border-radius: 12px; overflow: hidden; margin-bottom: 14px; border: 1px solid rgba(255, 255, 255, 0.08); background: #070d1e;">
-                      <img src="${escapeHtml(sp.image_url)}" alt="${escapeHtml(sp.name)}" style="width: 100%; height: 145px; object-fit: cover; display: block;" onerror="this.src='/static/images/hero_lobby.jpg'">
+                      <img src="${escapeHtml(sp.image_url)}" alt="${escapeHtml(sp.name)}" loading="lazy" decoding="async" style="width: 100%; height: 145px; object-fit: cover; display: block;" onerror="this.src='/static/images/hero_lobby.webp'">
                       <div style="position: absolute; bottom: 8px; right: 8px; background: rgba(0,0,0,0.65); backdrop-filter: blur(8px); padding: 3px 8px; border-radius: 6px; font-size: 0.68rem; color: rgba(255,255,255,0.85); display: flex; align-items: center; gap: 4px;">
                         ${svgIcon('image', '', 11)} Picture Preview
                       </div>
@@ -10405,7 +10422,7 @@ function renderHomeSponsorsSidebarHTML() {
           </span>
         ` : ''}
       </div>
-      <img src="${escapeHtml(sp.image_url)}" alt="${escapeHtml(sp.name)}" style="width: 100%; height: 140px; object-fit: cover; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.08); margin-bottom: 12px;" onerror="this.src='/static/images/hero_lobby.jpg'">
+      <img src="${escapeHtml(sp.image_url)}" alt="${escapeHtml(sp.name)}" loading="lazy" decoding="async" style="width: 100%; height: 140px; object-fit: cover; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.08); margin-bottom: 12px;" onerror="this.src='/static/images/hero_lobby.webp'">
       <h4 style="font-size: 1.02rem; font-weight: 700; color: var(--white); margin: 0 0 6px 0;">${escapeHtml(sp.name)}</h4>
       <p style="font-size: 0.82rem; color: rgba(255, 255, 255, 0.65); line-height: 1.5; margin: 0 0 14px 0;">
         ${escapeHtml(sp.description)}
@@ -10469,7 +10486,7 @@ function openSponsorFormModal(sp) {
   const name = sp ? sp.name : '';
   const tag = sp ? (sp.tag || 'SPONSORED') : 'SPONSORED';
   const badge = sp ? (sp.badge || '') : '';
-  const imageUrl = sp ? sp.image_url : '/static/images/resort_beach.jpg';
+  const imageUrl = sp ? sp.image_url : '/static/images/resort_beach.webp';
   const description = sp ? sp.description : '';
   const buttonText = sp ? (sp.button_text || 'Explore Programs →') : 'Explore Programs →';
   const linkUrl = sp ? (sp.link_url || '') : '';
@@ -10558,8 +10575,8 @@ function openSponsorFormModal(sp) {
             <!-- Quick Preset Hospitality Banner Photos -->
             <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;">
               <span style="font-size: 0.72rem; color: var(--text-dim); margin-right: 4px;">Quick Presets:</span>
-              <button type="button" class="admin-btn-action" style="font-size: 0.72rem; padding: 3px 8px;" onclick="setSponsorImagePreset('/static/images/resort_beach.jpg')">Resort Beach</button>
-              <button type="button" class="admin-btn-action" style="font-size: 0.72rem; padding: 3px 8px;" onclick="setSponsorImagePreset('/static/images/hero_lobby.jpg')">Hero Lobby</button>
+              <button type="button" class="admin-btn-action" style="font-size: 0.72rem; padding: 3px 8px;" onclick="setSponsorImagePreset('/static/images/resort_beach.webp')">Resort Beach</button>
+              <button type="button" class="admin-btn-action" style="font-size: 0.72rem; padding: 3px 8px;" onclick="setSponsorImagePreset('/static/images/hero_lobby.webp')">Hero Lobby</button>
               <button type="button" class="admin-btn-action" style="font-size: 0.72rem; padding: 3px 8px;" onclick="setSponsorImagePreset('/static/images/modern_suite.jpg')">Modern Suite</button>
               <button type="button" class="admin-btn-action" style="font-size: 0.72rem; padding: 3px 8px;" onclick="setSponsorImagePreset('/static/images/chef_kitchen.jpg')">Chef Kitchen</button>
               <button type="button" class="admin-btn-action" style="font-size: 0.72rem; padding: 3px 8px;" onclick="setSponsorImagePreset('/static/images/pool_lounge.jpg')">Pool Lounge</button>
@@ -10567,7 +10584,7 @@ function openSponsorFormModal(sp) {
 
             <!-- Live Image Preview Box -->
             <div style="background: rgba(0, 0, 0, 0.4); border: 1px dashed rgba(255, 255, 255, 0.15); border-radius: 12px; padding: 10px; display: flex; align-items: center; gap: 14px;">
-              <img id="sp-image-preview" src="${escapeHtml(imageUrl)}" alt="Preview" style="width: 140px; height: 80px; object-fit: cover; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.1); background: #050a19;" onerror="this.src='/static/images/hero_lobby.jpg'">
+              <img id="sp-image-preview" src="${escapeHtml(imageUrl)}" alt="Preview" style="width: 140px; height: 80px; object-fit: cover; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.1); background: #050a19;" onerror="this.src='/static/images/hero_lobby.webp'">
               <div style="font-size: 0.78rem; color: var(--text-dim); line-height: 1.4;">
                 <strong style="color: var(--white); display: block; margin-bottom: 2px;">Image Display Aspect</strong>
                 Displayed in home sidebar at 140px height with high-contrast card styling.
@@ -11104,7 +11121,7 @@ async function renderBlogScreen(viewport) {
       ${featuredBlog ? `
         <div class="blog-hero-card spotlight-card reveal-on-scroll" onclick="navigateTo('blog', { id: '${featuredBlog.id}' })" style="cursor: pointer;">
           <div>
-            <img src="${featuredBlog.cover_image}" alt="${escapeHtml(featuredBlog.title)}" class="blog-hero-img">
+            <img src="${featuredBlog.cover_image}" alt="${escapeHtml(featuredBlog.title)}" class="blog-hero-img" loading="lazy" decoding="async">
           </div>
           <div>
             <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
@@ -11121,7 +11138,7 @@ async function renderBlogScreen(viewport) {
             </p>
             <div style="display: flex; align-items: center; justify-content: space-between; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.08);">
               <div style="display: flex; align-items: center; gap: 10px;">
-                <img src="${featuredBlog.author_avatar}" alt="${featuredBlog.author_name}" style="width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 1.5px solid rgba(255, 107, 0, 0.4);">
+                <img src="${featuredBlog.author_avatar}" alt="${featuredBlog.author_name}" loading="lazy" decoding="async" style="width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 1.5px solid rgba(255, 107, 0, 0.4);">
                 <div>
                   <div style="font-weight: 700; font-size: 0.86rem; color: var(--white);">${featuredBlog.author_name}</div>
                   <div style="font-size: 0.72rem; color: rgba(255, 255, 255, 0.5);">${featuredBlog.author_title}</div>
@@ -11141,7 +11158,7 @@ async function renderBlogScreen(viewport) {
         <div class="blog-grid">
           ${gridBlogs.map(blog => `
             <article class="blog-card spotlight-card reveal-on-scroll" onclick="navigateTo('blog', { id: '${blog.id}' })">
-              <img src="${blog.cover_image}" alt="${escapeHtml(blog.title)}" class="blog-card-img">
+              <img src="${blog.cover_image}" alt="${escapeHtml(blog.title)}" class="blog-card-img" loading="lazy" decoding="async">
               <div class="blog-card-body">
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
                   <span class="blog-cat-pill">${blog.category}</span>
@@ -11157,7 +11174,7 @@ async function renderBlogScreen(viewport) {
                 </p>
                 <div style="display: flex; align-items: center; justify-content: space-between; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.08); margin-top: auto;">
                   <div style="display: flex; align-items: center; gap: 8px;">
-                    <img src="${blog.author_avatar}" alt="${blog.author_name}" style="width: 28px; height: 28px; border-radius: 50%; object-fit: cover; border: 1px solid rgba(255, 255, 255, 0.2);">
+                    <img src="${blog.author_avatar}" alt="${blog.author_name}" loading="lazy" decoding="async" style="width: 28px; height: 28px; border-radius: 50%; object-fit: cover; border: 1px solid rgba(255, 255, 255, 0.2);">
                     <span style="font-size: 0.78rem; color: rgba(255, 255, 255, 0.75); font-weight: 600;">${blog.author_name}</span>
                   </div>
                   <span style="color: var(--orange-primary); font-size: 0.8rem; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;">

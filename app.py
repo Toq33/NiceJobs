@@ -1214,7 +1214,8 @@ def get_locations_proximity(
     return locations.get_districts_by_proximity(inputs, max_distance_km=max_distance)
 
 @app.get("/api/bootstrap")
-def get_bootstrap():
+def get_bootstrap(response: Response):
+    response.headers["Cache-Control"] = "public, s-maxage=60, stale-while-revalidate=300"
     demo_hidden = is_demo_hidden()
     cache_key = f"bootstrap:{demo_hidden}"
     cached = get_cached_api(cache_key)
