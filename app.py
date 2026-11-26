@@ -1168,7 +1168,9 @@ def invalidate_api_cache(prefix: Optional[str] = None):
     else:
         prefixes = [prefix]
         if prefix in ("jobs", "job"):
-            prefixes = ["jobs", "job_base"]
+            prefixes = ["jobs", "job_base", "bootstrap"]
+        elif prefix in ("businesses", "blogs", "sponsors", "admin"):
+            prefixes = [prefix, "bootstrap"]
         keys_to_del = [k for k in _API_CACHE if any(k.startswith(p) for p in prefixes)]
         for k in keys_to_del:
             _API_CACHE.pop(k, None)
@@ -1210,6 +1212,80 @@ def get_locations_proximity(
         ]
     inputs = [p.strip() for p in preferred.split(",") if p.strip()]
     return locations.get_districts_by_proximity(inputs, max_distance_km=max_distance)
+
+@app.get("/api/bootstrap")
+def get_bootstrap():
+    demo_hidden = is_demo_hidden()
+    cache_key = f"bootstrap:{demo_hidden}"
+    cached = get_cached_api(cache_key)
+    if cached is not None:
+        return cached
+
+    conn = database.get_db()
+    cursor = conn.cursor()
+
+    # 1. Active Jobs
+    j_query = """
+        SELECT j.*, b.brand_name, b.property_type, b.city, b.logo_url, b.verification_status, b.star_rating
+        FROM jobs j
+        JOIN businesses b ON j.business_id = b.id
+        WHERE j.status = 'active'
+    """
+    if demo_hidden:
+        j_query += " AND (j.is_demo = 0 OR j.is_demo IS NULL) AND (b.is_demo = 0 OR b.is_demo IS NULL)"
+    j_query += " ORDER BY j.is_featured DESC, j.is_urgent DESC, j.posted_at DESC"
+    cursor.execute(j_query)
+    jobs = []
+    for r in cursor.fetchall():
+        d = dict(r)
+        d["requirements"] = json.loads(d["requirements"]) if d.get("requirements") else []
+        d["benefits"] = json.loads(d["benefits"]) if d.get("benefits") else []
+        d["distance_km"] = 0.0
+        d["is_exact_location"] = True
+        jobs.append(d)
+
+    # 2. Businesses
+    b_query = "SELECT * FROM businesses WHERE (verification_status = 'verified' OR verification_status IS NULL)"
+    if demo_hidden:
+        b_query += " AND (is_demo = 0 OR is_demo IS NULL)"
+    b_query += " ORDER BY star_rating DESC, follower_count DESC"
+    cursor.execute(b_query)
+    businesses = []
+    for r in cursor.fetchall():
+        b = dict(r)
+        b["departments"] = json.loads(b["departments"]) if b.get("departments") else []
+        b["amenities"] = json.loads(b["amenities"]) if b.get("amenities") else []
+        b["benefits"] = json.loads(b["benefits"]) if b.get("benefits") else []
+        businesses.append(b)
+
+    # 3. Public Blogs
+    cursor.execute("""
+        SELECT * FROM blogs 
+        WHERE (is_hidden = 0 OR is_hidden IS NULL)
+        ORDER BY COALESCE(NULLIF(serial_no, 0), 999999) ASC, published_at DESC, id DESC
+    """)
+    blogs = []
+    for r in cursor.fetchall():
+        bl = dict(r)
+        bl["tags"] = json.loads(bl["tags"]) if bl.get("tags") else []
+        bl["is_hidden"] = int(bl.get("is_hidden") or 0)
+        bl["serial_no"] = int(bl.get("serial_no") or 0)
+        blogs.append(bl)
+
+    # 4. Active Sponsors
+    cursor.execute("SELECT * FROM sponsors WHERE is_active = 1 ORDER BY display_order ASC, id ASC")
+    sponsors = [dict(r) for r in cursor.fetchall()]
+
+    conn.close()
+
+    res = {
+        "jobs": jobs,
+        "businesses": businesses,
+        "blogs": blogs,
+        "sponsors": sponsors
+    }
+    set_cached_api(cache_key, res)
+    return res
 
 @app.get("/api/jobs")
 def get_jobs(

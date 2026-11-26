@@ -4072,21 +4072,30 @@ async function loadInitialData() {
   try {
     state.demoDataHidden = false;
 
-    const [jobsRes, bizRes, blogsRes, sponsorsRes] = await Promise.all([
-      fetch('/api/jobs?status=active'),
-      fetch('/api/businesses'),
-      fetch('/api/blogs'),
-      fetch('/api/sponsors')
-    ]);
-    if (jobsRes.ok) {
-      const fresh = await jobsRes.json();
-      if (Array.isArray(fresh)) {
-        state.jobs = fresh;
+    // Fast unified bootstrap: 1 single network request instead of 4 parallel serverless calls
+    try {
+      const bootRes = await fetch('/api/bootstrap');
+      if (bootRes.ok) {
+        const boot = await bootRes.json();
+        state.jobs = Array.isArray(boot.jobs) ? boot.jobs : [];
+        state.businesses = Array.isArray(boot.businesses) ? boot.businesses : [];
+        state.blogs = Array.isArray(boot.blogs) ? boot.blogs : [];
+        state.sponsors = Array.isArray(boot.sponsors) ? boot.sponsors : [];
+      } else {
+        throw new Error('Bootstrap fallback needed');
       }
+    } catch(e) {
+      const [jobsRes, bizRes, blogsRes, sponsorsRes] = await Promise.all([
+        fetch('/api/jobs?status=active'),
+        fetch('/api/businesses'),
+        fetch('/api/blogs'),
+        fetch('/api/sponsors')
+      ]);
+      if (jobsRes.ok) state.jobs = await jobsRes.json();
+      state.businesses = bizRes.ok ? await bizRes.json() : (state.businesses || []);
+      state.blogs = blogsRes.ok ? await blogsRes.json() : (state.blogs || []);
+      state.sponsors = sponsorsRes.ok ? await sponsorsRes.json() : (state.sponsors || []);
     }
-    state.businesses = bizRes.ok ? await bizRes.json() : (state.businesses || []);
-    state.blogs = blogsRes.ok ? await blogsRes.json() : (state.blogs || []);
-    state.sponsors = sponsorsRes.ok ? await sponsorsRes.json() : (state.sponsors || []);
 
     if (state.currentUser && state.currentUser.role === 'jobseeker') {
       const [appsRes, savedRes, notifRes, profRes, convRes] = await Promise.all([
@@ -4578,7 +4587,7 @@ async function renderHomeScreen(viewport) {
       <!-- Right Hero Visual Frame -->
       <div class="hero-perspective-wrap">
         <div class="perspective-main-card">
-          <img src="/static/images/bell_image.png" alt="Luxury Hospitality Concierge Bell">
+          <img src="/static/images/bell_image.webp" alt="Luxury Hospitality Concierge Bell" onerror="this.src='/static/images/bell_image.png'">
         </div>
       </div>
     </section>
